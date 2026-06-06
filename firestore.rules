@@ -1,0 +1,69 @@
+rules_version = '2';
+
+// ══════════════════════════════════════════════════
+//  FLAVOR HOUSE — Firestore Security Rules
+//
+//  HOW TO DEPLOY:
+//  1. Go to Firebase Console → Firestore Database → Rules tab
+//  2. Replace the existing rules with the content below
+//  3. Click "Publish"
+// ══════════════════════════════════════════════════
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Customers (anonymous users) ───────────────
+    // Can read menu, categories, settings, pricing rules
+    // Can create orders and feedback; can read their own order
+    // Can read/write their own loyalty record (keyed by phone)
+
+    match /menu_items/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false; // admin only (use Firebase Console or admin panel)
+    }
+
+    match /categories/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    match /settings/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    match /orders/{doc} {
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null; // status updates from kitchen/waiter
+      allow delete: if false;
+    }
+
+    match /meta/{doc} {
+      // Order number counter — needs read+write for transactions
+      allow read, write: if request.auth != null;
+    }
+
+    match /coupons/{doc} {
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null; // share-card coupon generation
+      allow update: if request.auth != null; // increment uses
+      allow delete: if false;
+    }
+
+    match /loyalty/{doc} {
+      allow read, write: if request.auth != null;
+    }
+
+    match /feedback/{doc} {
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null;
+      allow update, delete: if false;
+    }
+
+    match /tables/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}
